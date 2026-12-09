@@ -1,0 +1,6 @@
+{
+  "name": "SIPG Al-Wahdah — Sistem Absensi & Penggajian YPWI Luwu Utara",
+  "description": "Sistem terintegrasi absensi pegawai, master guru & staf, penggajian otomatis, rekap Excel, slip gaji PDF, dan pengiriman WhatsApp untuk YPWI Luwu Utara — SIT Al-Wahdah Bone-Bone (SMPIT, SDIT, TKIT).",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

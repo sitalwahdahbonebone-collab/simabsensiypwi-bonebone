@@ -1,0 +1,333 @@
+{
+  "entities": {
+    "AdminDoc": {
+      "title": "Admin Role",
+      "description": "Represents an authorized Yayasan Administrator/Bendahara account.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt", "updatedAt"]
+    },
+    "YayasanSettings": {
+      "title": "Yayasan & Payroll Settings",
+      "description": "Institutional identity, attendance geofence, work-hour boundaries, and payroll tariff configuration.",
+      "type": "object",
+      "properties": {
+        "namaYayasan": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "namaLembaga": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "alamatYayasan": { "type": "string", "minLength": 1, "maxLength": 260 },
+        "kotaYayasan": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "teleponYayasan": { "type": "string", "maxLength": 40 },
+        "emailYayasan": { "type": "string", "maxLength": 120 },
+        "namaKetuaYayasan": { "type": "string", "maxLength": 120 },
+        "namaBendahara": { "type": "string", "maxLength": 120 },
+        "tarifTepatWaktu": { "type": "number" },
+        "tarifTerlambat": { "type": "number" },
+        "tarifKetidakhadiran": { "type": "number" },
+        "defaultBerasUang": { "type": "number" },
+        "potongIzinSebagaiAlpa": { "type": "boolean" },
+        "jamMasukBatas": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "jamKeluarMinSeninSabtu": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "jamKeluarMinJumat": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "jamKerjaPerUnit": {
+          "type": "object",
+          "description": "Per-school-unit check-in and check-out work hour rules (TKIT, SDIT, SMPIT, Yayasan)."
+        },
+        "lokasiNama": { "type": "string", "maxLength": 120 },
+        "lokasiLat": { "type": "number" },
+        "lokasiLng": { "type": "number" },
+        "lokasiRadiusMeter": { "type": "number" },
+        "wajibLokasiAbsensi": { "type": "boolean" },
+        "wajibFotoSelfie": { "type": "boolean" },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "namaYayasan",
+        "namaLembaga",
+        "alamatYayasan",
+        "kotaYayasan",
+        "tarifTepatWaktu",
+        "tarifTerlambat",
+        "tarifKetidakhadiran",
+        "defaultBerasUang",
+        "potongIzinSebagaiAlpa",
+        "jamMasukBatas",
+        "jamKeluarMinSeninSabtu",
+        "jamKeluarMinJumat",
+        "lokasiNama",
+        "lokasiLat",
+        "lokasiLng",
+        "lokasiRadiusMeter",
+        "wajibLokasiAbsensi",
+        "wajibFotoSelfie",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EmployeeDoc": {
+      "title": "Employee Master Record",
+      "description": "Pegawai / Guru master profile and salary baseline synchronized to Firestore.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "noUrut": { "type": "number" },
+        "namaLengkap": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "niy": { "type": "string", "maxLength": 50 },
+        "noHp": { "type": "string", "minLength": 8, "maxLength": 25 },
+        "role": { "type": "string", "enum": ["admin", "pegawai"] },
+        "unit": { "type": "string", "enum": ["SMPIT", "SDIT", "TKIT", "Yayasan"] },
+        "jabatan": { "type": "string", "maxLength": 120 },
+        "uraianTunjanganJabatan": { "type": "string", "maxLength": 160 },
+        "tmt": { "type": "string", "maxLength": 30 },
+        "masaKerja": { "type": "string", "maxLength": 60 },
+        "pendidikan": { "type": "string", "maxLength": 80 },
+        "jpPerPekan": { "type": "number" },
+        "gajiPokok": { "type": "number" },
+        "tunjanganJabatan": { "type": "number" },
+        "tunjanganBthq": { "type": "number" },
+        "persentasePotonganSertifikasi": { "type": "number" },
+        "tunjanganBerasUang": { "type": "number" },
+        "statusBeras10Kg": { "type": "boolean" },
+        "jumlahJamPengganti": { "type": "number" },
+        "tarifJamPengganti": { "type": "number" },
+        "jumlahJamMeninggalkan": { "type": "number" },
+        "tarifJamMeninggalkan": { "type": "number" },
+        "aktif": { "type": "boolean" },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "noUrut",
+        "namaLengkap",
+        "noHp",
+        "role",
+        "unit",
+        "gajiPokok",
+        "tunjanganJabatan",
+        "tunjanganBthq",
+        "persentasePotonganSertifikasi",
+        "tunjanganBerasUang",
+        "statusBeras10Kg",
+        "aktif",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceDoc": {
+      "title": "Attendance Record",
+      "description": "Daily attendance log entry synchronized to Firestore without raw base64 photo blobs.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "employeeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "employeeName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "unit": { "type": "string", "enum": ["SMPIT", "SDIT", "TKIT", "Yayasan"] },
+        "tanggal": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "jamMasuk": { "type": "string", "maxLength": 10 },
+        "jamPulang": { "type": "string", "maxLength": 10 },
+        "status": {
+          "type": "string",
+          "enum": ["tepat_waktu", "terlambat", "sakit", "izin", "alpa"]
+        },
+        "catatan": { "type": "string", "maxLength": 300 },
+        "jarakMasukMeter": { "type": "number" },
+        "jarakPulangMeter": { "type": "number" },
+        "hasFotoMasuk": { "type": "boolean" },
+        "hasFotoPulang": { "type": "boolean" },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "employeeName",
+        "unit",
+        "tanggal",
+        "jamMasuk",
+        "jamPulang",
+        "status",
+        "catatan",
+        "hasFotoMasuk",
+        "hasFotoPulang",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PayrollSlipDoc": {
+      "title": "Monthly Payroll Slip",
+      "description": "Computed monthly salary slip summary synchronized to Firestore.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bulan": { "type": "number" },
+        "tahun": { "type": "number" },
+        "employeeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "employeeName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "unit": { "type": "string", "enum": ["SMPIT", "SDIT", "TKIT", "Yayasan"] },
+        "jabatan": { "type": "string", "maxLength": 120 },
+        "gajiPokok": { "type": "number" },
+        "tunjanganJabatan": { "type": "number" },
+        "tunjanganBthq": { "type": "number" },
+        "tunjanganKinerja": { "type": "number" },
+        "tunjanganJamPengganti": { "type": "number" },
+        "totalGajiKotor": { "type": "number" },
+        "hargaBeras": { "type": "number" },
+        "statusBeras10Kg": { "type": "boolean" },
+        "gajiKotorPlusBeras": { "type": "number" },
+        "potonganKetidakhadiran": { "type": "number" },
+        "potonganKeterlambatan": { "type": "number" },
+        "potonganSertifikasi": { "type": "number" },
+        "potonganJamMeninggalkan": { "type": "number" },
+        "totalPotongan": { "type": "number" },
+        "gajiDiterima": { "type": "number" },
+        "potonganKonversiBeras": { "type": "number" },
+        "gajiDiterimaUangTunai": { "type": "number" },
+        "statusFinal": { "type": "string", "enum": ["draft", "final"] },
+        "whatsappStatus": {
+          "type": "string",
+          "enum": ["belum_dikirim", "terkirim", "menunggu", "gagal"]
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "bulan",
+        "tahun",
+        "employeeId",
+        "employeeName",
+        "unit",
+        "gajiPokok",
+        "totalGajiKotor",
+        "hargaBeras",
+        "statusBeras10Kg",
+        "gajiKotorPlusBeras",
+        "totalPotongan",
+        "gajiDiterima",
+        "potonganKonversiBeras",
+        "gajiDiterimaUangTunai",
+        "statusFinal",
+        "whatsappStatus",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminDoc" },
+      "description": "Administrator privilege registry."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/YayasanSettings" },
+      "description": "Yayasan identity, attendance location rules, and payroll tariffs."
+    },
+    "/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/EmployeeDoc" },
+      "description": "Master employee and teacher records."
+    },
+    "/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceDoc" },
+      "description": "Daily attendance records linked to employees."
+    },
+    "/payrollSlips/{slipId}": {
+      "schema": { "$ref": "#/entities/PayrollSlipDoc" },
+      "description": "Monthly payroll slip summaries linked to employees."
+    }
+  }
+}

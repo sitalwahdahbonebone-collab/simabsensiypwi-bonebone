@@ -1,0 +1,380 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Hardened Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'sitalwahdahbonebone@gmail.com'
+      );
+    }
+
+    function isOwner(ownerUid) {
+      return isVerifiedUser() && ownerUid == request.auth.uid;
+    }
+
+    function isValidUnit(unit) {
+      return unit in ['SMPIT', 'SDIT', 'TKIT', 'Yayasan'];
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.role == 'admin'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTimeStr(val) {
+      return val is string && val.size() <= 10 && val.matches('^([01]\\d|2[0-3]):[0-5]\\d$');
+    }
+
+    function isValidUnitHours(u) {
+      return u is map
+        && u.keys().hasAll(['jamMasukBatas', 'jamKeluarMinSeninSabtu', 'jamKeluarMinJumat'])
+        && u.keys().hasOnly(['jamMasukBatas', 'jamKeluarMinSeninSabtu', 'jamKeluarMinJumat'])
+        && isValidTimeStr(u.jamMasukBatas)
+        && isValidTimeStr(u.jamKeluarMinSeninSabtu)
+        && isValidTimeStr(u.jamKeluarMinJumat);
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'namaYayasan', 'namaLembaga', 'alamatYayasan', 'kotaYayasan',
+          'tarifTepatWaktu', 'tarifTerlambat', 'tarifKetidakhadiran',
+          'defaultBerasUang', 'potongIzinSebagaiAlpa', 'jamMasukBatas',
+          'jamKeluarMinSeninSabtu', 'jamKeluarMinJumat', 'lokasiNama',
+          'lokasiLat', 'lokasiLng', 'lokasiRadiusMeter', 'wajibLokasiAbsensi',
+          'wajibFotoSelfie', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'namaYayasan', 'namaLembaga', 'alamatYayasan', 'kotaYayasan',
+          'teleponYayasan', 'emailYayasan', 'namaKetuaYayasan', 'namaBendahara',
+          'tarifTepatWaktu', 'tarifTerlambat', 'tarifKetidakhadiran',
+          'defaultBerasUang', 'potongIzinSebagaiAlpa', 'jamMasukBatas',
+          'jamKeluarMinSeninSabtu', 'jamKeluarMinJumat', 'jamKerjaPerUnit', 'lokasiNama',
+          'lokasiLat', 'lokasiLng', 'lokasiRadiusMeter', 'wajibLokasiAbsensi',
+          'wajibFotoSelfie', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.namaYayasan is string && data.namaYayasan.size() >= 1 && data.namaYayasan.size() <= 160
+        && data.namaLembaga is string && data.namaLembaga.size() >= 1 && data.namaLembaga.size() <= 160
+        && data.alamatYayasan is string && data.alamatYayasan.size() >= 1 && data.alamatYayasan.size() <= 260
+        && data.kotaYayasan is string && data.kotaYayasan.size() >= 1 && data.kotaYayasan.size() <= 80
+        && (!('teleponYayasan' in data) || (data.teleponYayasan is string && data.teleponYayasan.size() <= 40))
+        && (!('emailYayasan' in data) || (data.emailYayasan is string && data.emailYayasan.size() <= 120))
+        && (!('namaKetuaYayasan' in data) || (data.namaKetuaYayasan is string && data.namaKetuaYayasan.size() <= 120))
+        && (!('namaBendahara' in data) || (data.namaBendahara is string && data.namaBendahara.size() <= 120))
+        && data.tarifTepatWaktu is number && data.tarifTepatWaktu >= 0
+        && data.tarifTerlambat is number && data.tarifTerlambat >= 0
+        && data.tarifKetidakhadiran is number && data.tarifKetidakhadiran >= 0
+        && data.defaultBerasUang is number && data.defaultBerasUang >= 0
+        && data.potongIzinSebagaiAlpa is bool
+        && isValidTimeStr(data.jamMasukBatas)
+        && isValidTimeStr(data.jamKeluarMinSeninSabtu)
+        && isValidTimeStr(data.jamKeluarMinJumat)
+        && (!('jamKerjaPerUnit' in data) || (
+          data.jamKerjaPerUnit is map
+          && data.jamKerjaPerUnit.keys().hasAll(['TKIT', 'SDIT', 'SMPIT', 'Yayasan'])
+          && data.jamKerjaPerUnit.keys().hasOnly(['TKIT', 'SDIT', 'SMPIT', 'Yayasan'])
+          && isValidUnitHours(data.jamKerjaPerUnit.TKIT)
+          && isValidUnitHours(data.jamKerjaPerUnit.SDIT)
+          && isValidUnitHours(data.jamKerjaPerUnit.SMPIT)
+          && isValidUnitHours(data.jamKerjaPerUnit.Yayasan)
+        ))
+        && data.lokasiNama is string && data.lokasiNama.size() <= 120
+        && data.lokasiLat is number && data.lokasiLat >= -90 && data.lokasiLat <= 90
+        && data.lokasiLng is number && data.lokasiLng >= -180 && data.lokasiLng <= 180
+        && data.lokasiRadiusMeter is number && data.lokasiRadiusMeter >= 20 && data.lokasiRadiusMeter <= 5000
+        && data.wajibLokasiAbsensi is bool
+        && data.wajibFotoSelfie is bool
+        && isValidId(data.updatedBy) && data.updatedBy == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmployee(data) {
+      return data.keys().hasAll([
+          'id', 'noUrut', 'namaLengkap', 'noHp', 'role', 'unit',
+          'gajiPokok', 'tunjanganJabatan', 'tunjanganBthq',
+          'persentasePotonganSertifikasi', 'tunjanganBerasUang',
+          'statusBeras10Kg', 'aktif', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'noUrut', 'namaLengkap', 'niy', 'noHp', 'role', 'unit',
+          'jabatan', 'uraianTunjanganJabatan', 'tmt', 'masaKerja',
+          'pendidikan', 'jpPerPekan', 'gajiPokok', 'tunjanganJabatan',
+          'tunjanganBthq', 'persentasePotonganSertifikasi', 'tunjanganBerasUang',
+          'statusBeras10Kg', 'jumlahJamPengganti', 'tarifJamPengganti',
+          'jumlahJamMeninggalkan', 'tarifJamMeninggalkan',
+          'aktif', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.noUrut is number && data.noUrut >= 0
+        && data.namaLengkap is string && data.namaLengkap.size() >= 1 && data.namaLengkap.size() <= 120
+        && (!('niy' in data) || (data.niy is string && data.niy.size() <= 50))
+        && data.noHp is string && data.noHp.size() >= 8 && data.noHp.size() <= 25
+        && data.role in ['admin', 'pegawai']
+        && isValidUnit(data.unit)
+        && (!('jabatan' in data) || (data.jabatan is string && data.jabatan.size() <= 120))
+        && (!('uraianTunjanganJabatan' in data) || (data.uraianTunjanganJabatan is string && data.uraianTunjanganJabatan.size() <= 160))
+        && (!('tmt' in data) || (data.tmt is string && data.tmt.size() <= 30))
+        && (!('masaKerja' in data) || (data.masaKerja is string && data.masaKerja.size() <= 60))
+        && (!('pendidikan' in data) || (data.pendidikan is string && data.pendidikan.size() <= 80))
+        && (!('jpPerPekan' in data) || (data.jpPerPekan is number && data.jpPerPekan >= 0))
+        && data.gajiPokok is number && data.gajiPokok >= 0
+        && data.tunjanganJabatan is number && data.tunjanganJabatan >= 0
+        && data.tunjanganBthq is number && data.tunjanganBthq >= 0
+        && data.persentasePotonganSertifikasi is number && data.persentasePotonganSertifikasi >= 0 && data.persentasePotonganSertifikasi <= 1
+        && data.tunjanganBerasUang is number && data.tunjanganBerasUang >= 0
+        && data.statusBeras10Kg is bool
+        && (!('jumlahJamPengganti' in data) || (data.jumlahJamPengganti is number && data.jumlahJamPengganti >= 0))
+        && (!('tarifJamPengganti' in data) || (data.tarifJamPengganti is number && data.tarifJamPengganti >= 0))
+        && (!('jumlahJamMeninggalkan' in data) || (data.jumlahJamMeninggalkan is number && data.jumlahJamMeninggalkan >= 0))
+        && (!('tarifJamMeninggalkan' in data) || (data.tarifJamMeninggalkan is number && data.tarifJamMeninggalkan >= 0))
+        && data.aktif is bool
+        && isValidId(data.ownerUid) && (isAdmin() || data.ownerUid == request.auth.uid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll([
+          'id', 'employeeId', 'employeeName', 'unit', 'tanggal',
+          'jamMasuk', 'jamPulang', 'status', 'catatan',
+          'hasFotoMasuk', 'hasFotoPulang', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'employeeId', 'employeeName', 'unit', 'tanggal',
+          'jamMasuk', 'jamPulang', 'status', 'catatan',
+          'jarakMasukMeter', 'jarakPulangMeter',
+          'hasFotoMasuk', 'hasFotoPulang', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.employeeId)
+        && data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 120
+        && isValidUnit(data.unit)
+        && data.tanggal is string && data.tanggal.size() == 10 && data.tanggal.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.jamMasuk is string && data.jamMasuk.size() <= 10
+        && data.jamPulang is string && data.jamPulang.size() <= 10
+        && data.status in ['tepat_waktu', 'terlambat', 'sakit', 'izin', 'alpa']
+        && data.catatan is string && data.catatan.size() <= 300
+        && (!('jarakMasukMeter' in data) || (data.jarakMasukMeter is number && data.jarakMasukMeter >= 0))
+        && (!('jarakPulangMeter' in data) || (data.jarakPulangMeter is number && data.jarakPulangMeter >= 0))
+        && data.hasFotoMasuk is bool
+        && data.hasFotoPulang is bool
+        && isValidId(data.ownerUid) && (isAdmin() || data.ownerUid == request.auth.uid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayrollSlip(data) {
+      return data.keys().hasAll([
+          'id', 'bulan', 'tahun', 'employeeId', 'employeeName', 'unit',
+          'gajiPokok', 'totalGajiKotor', 'hargaBeras', 'statusBeras10Kg',
+          'gajiKotorPlusBeras', 'totalPotongan', 'gajiDiterima',
+          'potonganKonversiBeras', 'gajiDiterimaUangTunai',
+          'statusFinal', 'whatsappStatus', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'bulan', 'tahun', 'employeeId', 'employeeName', 'unit', 'jabatan',
+          'gajiPokok', 'tunjanganJabatan', 'tunjanganBthq', 'tunjanganKinerja',
+          'tunjanganJamPengganti', 'totalGajiKotor', 'hargaBeras', 'statusBeras10Kg',
+          'gajiKotorPlusBeras', 'potonganKetidakhadiran', 'potonganKeterlambatan',
+          'potonganSertifikasi', 'potonganJamMeninggalkan', 'totalPotongan',
+          'gajiDiterima', 'potonganKonversiBeras', 'gajiDiterimaUangTunai',
+          'statusFinal', 'whatsappStatus', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.bulan is number && data.bulan >= 1 && data.bulan <= 12
+        && data.tahun is number && data.tahun >= 2020 && data.tahun <= 2100
+        && isValidId(data.employeeId)
+        && data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 120
+        && isValidUnit(data.unit)
+        && (!('jabatan' in data) || (data.jabatan is string && data.jabatan.size() <= 120))
+        && data.gajiPokok is number && data.gajiPokok >= 0
+        && (!('tunjanganJabatan' in data) || (data.tunjanganJabatan is number && data.tunjanganJabatan >= 0))
+        && (!('tunjanganBthq' in data) || (data.tunjanganBthq is number && data.tunjanganBthq >= 0))
+        && (!('tunjanganKinerja' in data) || (data.tunjanganKinerja is number && data.tunjanganKinerja >= 0))
+        && (!('tunjanganJamPengganti' in data) || (data.tunjanganJamPengganti is number && data.tunjanganJamPengganti >= 0))
+        && data.totalGajiKotor is number && data.totalGajiKotor >= 0
+        && data.hargaBeras is number && data.hargaBeras >= 0
+        && data.statusBeras10Kg is bool
+        && data.gajiKotorPlusBeras is number && data.gajiKotorPlusBeras >= 0
+        && (!('potonganKetidakhadiran' in data) || (data.potonganKetidakhadiran is number && data.potonganKetidakhadiran >= 0))
+        && (!('potonganKeterlambatan' in data) || (data.potonganKeterlambatan is number && data.potonganKeterlambatan >= 0))
+        && (!('potonganSertifikasi' in data) || (data.potonganSertifikasi is number && data.potonganSertifikasi >= 0))
+        && (!('potonganJamMeninggalkan' in data) || (data.potonganJamMeninggalkan is number && data.potonganJamMeninggalkan >= 0))
+        && data.totalPotongan is number && data.totalPotongan >= 0
+        && data.gajiDiterima is number
+        && data.potonganKonversiBeras is number && data.potonganKonversiBeras >= 0
+        && data.gajiDiterimaUangTunai is number && data.gajiDiterimaUangTunai >= 0
+        && data.statusFinal in ['draft', 'final']
+        && data.whatsappStatus in ['belum_dikirim', 'terkirim', 'menunggu', 'gagal']
+        && isValidId(data.ownerUid) && (isAdmin() || data.ownerUid == request.auth.uid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(uid)
+        && isValidAdmin(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (request.auth.token.email == 'sitalwahdahbonebone@gmail.com' && uid == request.auth.uid));
+      allow update: if isAdmin()
+        && isValidId(uid)
+        && isValidAdmin(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && isValidSettings(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && isValidSettings(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'namaYayasan', 'namaLembaga', 'alamatYayasan', 'kotaYayasan',
+          'teleponYayasan', 'emailYayasan', 'namaKetuaYayasan', 'namaBendahara',
+          'tarifTepatWaktu', 'tarifTerlambat', 'tarifKetidakhadiran',
+          'defaultBerasUang', 'potongIzinSebagaiAlpa', 'jamMasukBatas',
+          'jamKeluarMinSeninSabtu', 'jamKeluarMinJumat', 'jamKerjaPerUnit', 'lokasiNama',
+          'lokasiLat', 'lokasiLng', 'lokasiRadiusMeter', 'wajibLokasiAbsensi',
+          'wajibFotoSelfie', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /employees/{employeeId} {
+      allow get: if isValidId(employeeId) && (isAdmin() || isOwner(existing().ownerUid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isAdmin()
+        && isValidId(employeeId)
+        && isValidEmployee(incoming())
+        && incoming().id == employeeId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(employeeId)
+        && isValidEmployee(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'noUrut', 'namaLengkap', 'niy', 'noHp', 'role', 'unit',
+          'jabatan', 'uraianTunjanganJabatan', 'tmt', 'masaKerja',
+          'pendidikan', 'jpPerPekan', 'gajiPokok', 'tunjanganJabatan',
+          'tunjanganBthq', 'persentasePotonganSertifikasi', 'tunjanganBerasUang',
+          'statusBeras10Kg', 'jumlahJamPengganti', 'tarifJamPengganti',
+          'jumlahJamMeninggalkan', 'tarifJamMeninggalkan',
+          'aktif', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(employeeId);
+    }
+
+    match /attendance/{recordId} {
+      allow get: if isValidId(recordId) && (isAdmin() || isOwner(existing().ownerUid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isAdmin()
+        && isValidId(recordId)
+        && isValidAttendance(incoming())
+        && incoming().id == recordId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/employees/$(incoming().employeeId));
+      allow update: if isAdmin()
+        && isValidId(recordId)
+        && isValidAttendance(incoming())
+        && incoming().id == existing().id
+        && incoming().employeeId == existing().employeeId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'employeeName', 'unit', 'tanggal', 'jamMasuk', 'jamPulang',
+          'status', 'catatan', 'jarakMasukMeter', 'jarakPulangMeter',
+          'hasFotoMasuk', 'hasFotoPulang', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(recordId);
+    }
+
+    match /payrollSlips/{slipId} {
+      allow get: if isValidId(slipId) && (isAdmin() || isOwner(existing().ownerUid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isAdmin()
+        && isValidId(slipId)
+        && isValidPayrollSlip(incoming())
+        && incoming().id == slipId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/employees/$(incoming().employeeId));
+      allow update: if isAdmin()
+        && isValidId(slipId)
+        && isValidPayrollSlip(incoming())
+        && incoming().id == existing().id
+        && incoming().employeeId == existing().employeeId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          existing().statusFinal != 'final' || isAdmin()
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'bulan', 'tahun', 'employeeName', 'unit', 'jabatan',
+          'gajiPokok', 'tunjanganJabatan', 'tunjanganBthq', 'tunjanganKinerja',
+          'tunjanganJamPengganti', 'totalGajiKotor', 'hargaBeras', 'statusBeras10Kg',
+          'gajiKotorPlusBeras', 'potonganKetidakhadiran', 'potonganKeterlambatan',
+          'potonganSertifikasi', 'potonganJamMeninggalkan', 'totalPotongan',
+          'gajiDiterima', 'potonganKonversiBeras', 'gajiDiterimaUangTunai',
+          'statusFinal', 'whatsappStatus', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(slipId);
+    }
+  }
+}
